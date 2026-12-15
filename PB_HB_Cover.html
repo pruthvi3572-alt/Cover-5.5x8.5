@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PB / HB Cover Maker</title>
+<meta name="claude:search" content="Print book cover maker with a paperback and hardback switch. Upload cover PDFs and an Excel sheet of ISBN, pages and spine, then download covers with crop and spine marks. Clean black and white screen.">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Baskervville:ital@0;1&family=Epilogue:wght@400;500;600;700;800&display=swap');
+:root{
+  color-scheme:light;
+  --bg:#EAE7DD;--surface:#F7F5EF;--card:#DFD9CC;--line:#C9BDAE;
+  --ink:#302820;--soft:#75695E;--accent:#99775C;--accent-strong:#76583F;
+  --accent-ink:#fff;--shadow:0 16px 38px #51433318;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)
+}
+body.dark{
+  color-scheme:dark;--bg:#211D19;--surface:#2D2721;--card:#393129;--line:#55483B;
+  --ink:#F1EDE5;--soft:#BDB0A1;--accent:#B18B6B;--accent-strong:#C39A76;
+  --accent-ink:#211D19;--shadow:0 16px 38px #00000040
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 'Epilogue',sans-serif;-webkit-font-smoothing:antialiased;transition:background .2s,color .2s}
+main{max-width:980px;margin:0 auto;padding:30px 22px 64px}
+.brandbar{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:0 0 28px}
+.brand{display:flex;align-items:center;gap:14px;min-width:0}
+.brand-logo{width:auto;height:54px;max-width:180px;object-fit:contain;filter:brightness(0)}
+body.dark .brand-logo{filter:brightness(0) invert(1)}
+.brand-copy h1{font: bold 1.55rem/1.15 'Baskervville',serif;margin:0;color:var(--ink)}
+.brand-copy p{font-size:.78rem;color:var(--soft);margin:4px 0 0;letter-spacing:.04em}
+header{display:flex;justify-content:center}
+.switch{display:flex;gap:5px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px}
+button{font:600 .9rem 'Epilogue',sans-serif;cursor:pointer;border:1px solid var(--accent);border-radius:999px;padding:11px 20px;background:var(--accent);color:var(--accent-ink);transition:transform .15s,background .15s,border-color .15s}
+button:hover:not(:disabled){transform:translateY(-1px);background:var(--accent-strong);border-color:var(--accent-strong)}
+button.alt,.theme-btn{background:var(--surface);color:var(--ink);border-color:var(--line)}
+button:disabled{opacity:.38;cursor:default}
+.switch button{background:transparent;border-color:transparent;color:var(--soft)}
+.switch button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.theme-btn{display:flex;align-items:center;gap:8px;padding:9px 14px;font-size:.82rem}
+button:focus-visible,.drop:focus-within{outline:3px solid var(--accent);outline-offset:3px}
+#spec{text-align:center;color:var(--soft);font-size:.88rem;margin:18px 0 28px}
+.drops{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+.drop{display:block;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:30px 22px;text-align:center;cursor:pointer;box-shadow:var(--shadow);transition:border-color .15s,transform .15s}
+.drop:hover,.drop.over{border-color:var(--accent);transform:translateY(-2px)}
+.drop strong{display:block;font:1.25rem 'Baskervville',serif;color:var(--ink);margin-bottom:5px}
+.drop span{color:var(--soft);font-size:.82rem}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+fieldset{border:1px solid var(--line);margin:22px 0 0;padding:22px;background:var(--surface);border-radius:18px;min-width:0;box-shadow:var(--shadow)}
+h2{font:1.35rem 'Baskervville',serif;margin:0 0 12px;text-align:center}
+.mrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin-top:10px}
+.mrow input{width:120px;font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.mrow input:focus{outline:2px solid var(--accent)}
+.mrow span{min-width:150px;font-variant-numeric:tabular-nums;color:var(--accent-strong)}
+.bar{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:24px 0}
+#msg{min-height:1.5em;margin-bottom:10px;text-align:center;color:var(--soft)}
+.wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--shadow)}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th,td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--line)}
+th{background:var(--card);font-weight:700;color:var(--ink)}
+tr:last-child td{border-bottom:0}
+.bad{color:#c04444}.warn{font-weight:600;color:var(--accent-strong)}
+.history-panel{margin-top:30px;padding:22px;background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+.history-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.history-head h2{margin:0;text-align:left}
+.history-list{display:grid;gap:12px}
+.history-row{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:16px;background:var(--bg);border:1px solid var(--line);border-radius:15px}
+.history-meta{min-width:110px}
+.history-date{font-weight:700;color:var(--ink)}
+.history-mode{font-size:.78rem;color:var(--soft);margin-top:4px}
+.circle-stats{display:flex;align-items:center;justify-content:flex-end;gap:18px;flex-wrap:wrap}
+.stat-circle{--progress:100%;--circle-color:var(--accent);width:78px;height:78px;border-radius:50%;display:grid;place-items:center;position:relative;background:conic-gradient(var(--circle-color) var(--progress),var(--card) 0)}
+.stat-circle:before{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--surface)}
+.stat-value{position:relative;font-size:1.05rem;font-weight:800;font-variant-numeric:tabular-nums;color:var(--ink)}
+.stat-label{font-size:.72rem;color:var(--soft);text-align:center;margin-top:5px}
+.stat-item{display:flex;flex-direction:column;align-items:center;min-width:78px}
+.stat-circle.success{--circle-color:#39865d}
+.stat-circle.errors{--circle-color:#c04444}
+.history-empty{margin:10px 0 0;text-align:center;color:var(--soft);font-size:.85rem}
+@media(max-width:560px){.history-row{align-items:flex-start;flex-direction:column}.circle-stats{width:100%;justify-content:space-around;gap:10px}.stat-circle{width:68px;height:68px}.stat-item{min-width:68px}}
+@media(max-width:560px){.history-panel{padding:14px}.history-head{align-items:flex-start;flex-direction:column}.history-head h2{font-size:1.15rem}}
+
+@media(max-width:560px){main{padding:22px 14px 44px}.brandbar{align-items:flex-start}.brand-logo{height:42px;max-width:112px}.brand-copy h1{font-size:1.25rem}.brand-copy p{font-size:.68rem}.theme-btn{padding:8px 10px}.theme-btn span{display:none}.switch button{padding:9px 15px}}
+</style>
+</head>
+<body>
+<main>
+<div class="brandbar">
+  <div class="brand">
+    <img class="brand-logo" src="data:image/webp;base64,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" alt="Logo">
+    
+  </div>
+  <button id="theme" class="theme-btn" type="button" aria-label="Switch to dark mode">☾ <span>Dark mode</span></button>
+</div>
+<header>
+  <div class="switch" role="group" aria-label="Binding">
+    <button id="pb" aria-pressed="true">PB Paperback</button>
+    <button id="hb" aria-pressed="false">HB Hardback</button>
+  </div>
+</header>
+<p id="spec"></p>
+<div class="drops">
+  <label class="drop" id="dropC"><strong>Upload cover PDFs</strong><span id="nameC"></span><input type="file" id="covers" accept=".pdf" multiple></label>
+  <label class="drop" id="dropX"><strong>Upload spine Excel</strong><span id="nameX"></span><input type="file" id="excel" accept=".xlsx,.xls,.csv"></label>
+</div>
+<fieldset id="man">
+  <h2>Enter pages manually</h2>
+  <div class="mrow"><label for="calc">Spine calculator</label><input id="calc" type="number" min="1" placeholder="Pages"><span id="calcOut" aria-live="polite"></span></div>
+  <div id="mlist"></div>
+</fieldset>
+<div class="bar">
+  <button id="make" disabled>Make covers</button>
+  <button id="zip" disabled>Download all (ZIP)</button>
+  <button id="clear" class="alt">Clear</button>
+  <button id="tpl" class="alt">Excel template</button>
+</div>
+<div id="msg" role="status"></div>
+<div class="wrap" id="wrap" hidden><table><thead><tr><th>ISBN</th><th>Pages</th><th>Spine</th><th>Status</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+<section class="history-panel" aria-labelledby="historyTitle">
+  <div class="history-head">
+    <h2 id="historyTitle">Processing Summary — Date-wise</h2>
+    <button id="clearHistory" class="alt" type="button">Clear history</button>
+  </div>
+  <div id="historyRows" class="history-list" aria-live="polite"></div>
+  <p id="historyEmpty" class="history-empty">No cover processing history yet.</p>
+</section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+const $=id=>document.getElementById(id), MM=72/25.4;
+const themeButton=$('theme');
+function applyTheme(theme){
+  document.body.classList.toggle('dark',theme==='dark');
+  themeButton.innerHTML=theme==='dark'?'☀ <span>Light mode</span>':'☾ <span>Dark mode</span>';
+  themeButton.setAttribute('aria-label',theme==='dark'?'Switch to light mode':'Switch to dark mode');
+  try{localStorage.setItem('coverMakerTheme',theme)}catch(e){}
+}
+let savedTheme='light';
+try{savedTheme=localStorage.getItem('coverMakerTheme')||'light'}catch(e){}
+applyTheme(savedTheme);
+themeButton.onclick=()=>applyTheme(document.body.classList.contains('dark')?'light':'dark');
+let mode='pb', files=[], sheet=null, results=[], busy=false;
+const manual=new Map();
+const spineFor=p=>mode==='pb'?p*0.058:(p<150?10:Math.max(10,hbSpine(p)));
+const spineText=p=>p>0?mode.toUpperCase()+' spine '+spineFor(p).toFixed(2)+' mm':'';
+function showSpines(){
+  $('calcOut').textContent=spineText(+$('calc').value);
+  for(const i of $('mlist').querySelectorAll('input')) i.nextSibling.textContent=spineText(+i.value);
+}
+function renderManual(){
+  $('mlist').replaceChildren(...files.map(f=>{
+    const isbn=f.name.slice(0,13), d=document.createElement('div'), l=document.createElement('label'), i=document.createElement('input');
+    d.className='mrow';l.textContent=isbn;i.type='number';i.min=1;i.placeholder='Pages';i.value=manual.get(isbn)||'';i.setAttribute('aria-label','Pages for '+isbn);
+    i.oninput=()=>{if(+i.value>0) manual.set(isbn,+i.value);else manual.delete(isbn);reset();showSpines()};
+    d.append(l,i,document.createElement('span'));return d;
+  }));
+  showSpines();
+}
+const say=(t,c='')=>{$('msg').textContent=t;$('msg').className=c};
+const HISTORY_KEY='coverMakerProcessingHistoryV1';
+function loadHistory(){
+  try{const v=JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]');return Array.isArray(v)?v:[]}
+  catch(e){return []}
+}
+function storeHistory(items){
+  try{localStorage.setItem(HISTORY_KEY,JSON.stringify(items))}
+  catch(e){say('History could not be saved in this browser. Processing results are still available for this session.','warn')}
+}
+function dateKey(d=new Date()){
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function displayDate(s){
+  const p=s.split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:s;
+}
+function addCell(tr,value,cls=''){
+  const td=document.createElement('td');td.textContent=String(value??'');if(cls)td.className=cls;tr.appendChild(td);
+}
+function renderHistory(){
+  const history=loadHistory(), totals=new Map();
+  for(const run of history){
+    const key=run.date+'|'+run.mode;
+    if(!totals.has(key))totals.set(key,{date:run.date,mode:run.mode,total:0,success:0,errors:0});
+    const t=totals.get(key);
+    t.total+=Number(run.total)||0;
+    t.success+=Number(run.success)||0;
+    t.errors+=Array.isArray(run.errors)?run.errors.length:(Number(run.errors)||0);
+  }
+  const summary=[...totals.values()].sort((a,b)=>b.date.localeCompare(a.date)||a.mode.localeCompare(b.mode));
+  const host=$('historyRows');
+  host.replaceChildren();
+  const makeStat=(label,value,percent,kind='')=>{
+    const item=document.createElement('div');item.className='stat-item';
+    const circle=document.createElement('div');circle.className='stat-circle '+kind;
+    circle.style.setProperty('--progress',Math.max(0,Math.min(100,percent))+'%');
+    const number=document.createElement('span');number.className='stat-value';number.textContent=String(value);
+    circle.appendChild(number);
+    const caption=document.createElement('div');caption.className='stat-label';caption.textContent=label;
+    item.append(circle,caption);return item;
+  };
+  for(const item of summary){
+    const row=document.createElement('div');row.className='history-row';
+    const meta=document.createElement('div');meta.className='history-meta';
+    const date=document.createElement('div');date.className='history-date';date.textContent=displayDate(item.date);
+    const modeLabel=document.createElement('div');modeLabel.className='history-mode';modeLabel.textContent=item.mode.toUpperCase();
+    meta.append(date,modeLabel);
+    const stats=document.createElement('div');stats.className='circle-stats';
+    const total=item.total||0, success=item.success||0, errors=item.errors||0;
+    stats.append(makeStat('Total',total,100),makeStat('Successful',success,total?success/total*100:0,'success'),makeStat('Errors',errors,total?errors/total*100:0,'errors'));
+    row.append(meta,stats);host.appendChild(row);
+  }
+  $('historyEmpty').hidden=summary.length>0;
+}
+function recordRun(modeName,total,success,errorCount){
+  const history=loadHistory();
+  history.push({date:dateKey(),mode:modeName,total,success,errors:errorCount});
+  storeHistory(history);renderHistory();
+}
+
+const hbSpine=p=>Math.round(p*0.058*1.15*10)/10;
+const SPEC={pb:'5.5 × 8.5 in, spine = pages × 0.058 mm, 5 mm bleed box',hb:'144.7 × 225.9 mm, spine = pages × 0.058 + 15%, minimum 10 mm, 15 mm bleed'};
+
+function layout(spineMm,pages){
+  if(mode==='pb') return {W:396,H:612,M:22.087,B:5*MM,artH:632.534,shift:pages<200?5:7.5,red:[24.094,7.086,4.252,21.26],src:664.8};
+  const thin=spineMm<=10;
+  return {W:144.7*MM,H:225.9*MM,M:15+15*MM,B:15*MM,artH:thin?722.5333:715.3794,shift:thin?2.5:5,red:[50.032,33.024,32.599,49.607],src:782.4};
+}
+
+async function buildCover(bytes,spineMm,pages){
+  const L=PDFLib, N=L.PDFName.of.bind(L.PDFName), c=layout(spineMm,pages);
+  const src=await L.PDFDocument.load(bytes,{updateMetadata:false});
+  const sp=src.getPage(0);
+  if(sp.getRotation().angle%360) throw new Error('Cover page is rotated. Save it unrotated first.');
+  const box=sp.getCropBox();
+  if(Math.abs(box.height-c.src)>2) throw new Error('Cover size does not fit '+mode.toUpperCase()+'. Check the PB/HB switch.');
+  const out=await L.PDFDocument.create({updateMetadata:false});
+  out.context.header=L.PDFHeader.forVersion(1,3);
+  const form=await out.embedPage(sp,{left:box.x,bottom:box.y,right:box.x+box.width,top:box.y+box.height});
+  const spine=spineMm*MM, pw=2*c.W+spine+2*c.M, ph=c.H+2*c.M;
+  const left=c.M, right=pw-c.M, bottom=c.M, top=ph-c.M, sl=left+c.W, sr=sl+spine;
+  const artY=(ph-c.artH)/2, s=c.artH/box.height, mid=(pw-box.width*s)/2, shift=c.shift*MM, bx=c.M-c.B;
+  const page=out.addPage([pw,ph]);
+  const cover=page.node.newXObject('Cover',form.ref);
+  const fn=out.context.register(out.context.obj({FunctionType:2,Domain:[0,1],Range:[0,1],C0:[1],C1:[0],N:1}));
+  page.node.normalizedEntries().Resources.set(N('ColorSpace'),out.context.obj({Reg:['Separation','All','DeviceGray',fn]}));
+  const op=(n,...a)=>L.PDFOperator.of(n,a.map(v=>typeof v==='number'?L.PDFNumber.of(+v.toFixed(5)):typeof v==='string'?N(v):v));
+  const ops=[], line=(a,b,d,e)=>ops.push(op('m',a,b),op('l',d,e),op('S'));
+  const place=(x0,x1,ax)=>ops.push(op('q'),op('re',x0,artY,x1-x0,c.artH),op('W'),op('n'),op('cm',s,0,0,s,ax,artY),op('Do',cover),op('Q'));
+
+  place(sl-0.5,sr+0.5,mid);
+  ops.push(op('q'),op('re',bx,bx,pw-2*bx,ph-2*bx),op('W'),op('n'),op('K',0,0.96,0.92,0),op('w',1));
+  for(const x of [sl+0.5,sr-0.5]){
+    line(x,top+c.red[0],x,top+c.red[1]);
+    line(x,bottom-c.red[2],x,bottom-c.red[3]);
+  }
+  ops.push(op('Q'));
+  place(sr,pw,mid-shift);
+  place(0,sl,mid+shift);
+  const marks=()=>{
+    for(const y of [bottom,top]){line(0,y,15,y);line(pw-15,y,pw,y)}
+    for(const x of [left,right]){line(x,ph-15,x,ph);line(x,0,x,15)}
+  };
+  ops.push(op('q'),op('CS','Reg'),op('SCN',0),op('w',1.25));marks();
+  ops.push(op('SCN',1),op('w',0.25));marks();
+  ops.push(op('Q'));
+  page.pushOperators(...ops);
+  page.setTrimBox(left,bottom,right-left,top-bottom);
+  page.setBleedBox(bx,bx,pw-2*bx,ph-2*bx);
+  page.setCropBox(0,0,pw,ph);
+  page.setArtBox(0,0,pw,ph);
+
+  const copier=L.PDFObjectCopier.for(src.context,out.context);
+  const oi=src.catalog.get(N('OutputIntents'));
+  if(oi) out.catalog.set(N('OutputIntents'),copier.copy(oi));
+  const info={}, si=src.context.trailerInfo.Info&&src.context.lookup(src.context.trailerInfo.Info);
+  if(si) for(const [k,v] of si.entries()) info[k.asString().slice(1)]=copier.copy(v);
+  info.Trapped=N('False');
+  out.context.trailerInfo.Info=out.context.register(out.context.obj(info));
+  const id=L.PDFHexString.of([...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join(''));
+  out.context.trailerInfo.ID=out.context.obj([id,id]);
+  return {data:await out.save({useObjectStreams:false}),shift:c.shift,narrow:mode==='pb'&&spine<0.8*(box.width-880.8)*s};
+}
+
+function readSheet(buf){
+  const wb=XLSX.read(buf,{type:'array'});
+  const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''});
+  const h=rows.findIndex(r=>r.some(c=>/isbn/i.test(c)));
+  if(h<0) throw new Error('No ISBN column found. Use the Excel template.');
+  const col=re=>rows[h].findIndex(c=>re.test(String(c)));
+  const I=col(/isbn/i), P=col(/page/i), S=col(/spine/i);
+  if(P<0&&S<0) throw new Error('Add a Spine or Pages column to the Excel file.');
+  const map=new Map();
+  for(const r of rows.slice(h+1)){
+    const v=r[I], isbn=typeof v==='number'?String(Math.round(v)):String(v).replace(/\D/g,'');
+    if(isbn.length===13) map.set(isbn,{pages:parseFloat(r[P])||0,spine:parseFloat(r[S])||0});
+  }
+  return map;
+}
+
+async function save(name,blob){
+  try{
+    if(window.claude&&window.claude.use){
+      const d=await window.claude.use('downloads');
+      if(!d) return say('Downloads are not available in this view.','bad');
+      await d.save({filename:name,data:blob});
+    }else{
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+    }
+  }catch(e){if(e.code!=='declined') say('Could not save '+name+': '+e.message,'bad')}
+}
+
+function addRow(cells,cls,file){
+  const tr=document.createElement('tr');
+  cells.forEach((t,i)=>{const td=document.createElement('td');td.textContent=t;if(i===3)td.className=cls;tr.appendChild(td)});
+  const td=document.createElement('td');
+  if(file){const b=document.createElement('button');b.className='alt';b.textContent='Download';b.onclick=()=>save(file.name,file.blob);td.appendChild(b)}
+  tr.appendChild(td);$('rows').appendChild(tr);
+}
+const ready=()=>{$('make').disabled=busy||!files.length};
+$('calc').oninput=showSpines;
+function reset(){results=[];$('rows').replaceChildren();$('wrap').hidden=true;$('zip').disabled=true;say('')}
+function setMode(m){
+  mode=m;reset();ready();showSpines();
+  for(const k of ['pb','hb']) $(k).setAttribute('aria-pressed',k===m);
+  document.body.classList.toggle('hb',m==='hb');$('spec').textContent=SPEC[m];
+}
+function labels(){$('nameC').textContent='ISBN_cover.pdf, one or many';$('nameX').textContent='Columns: ISBN, Pages, Spine (mm)'}
+function setCovers(list){
+  if(busy)return;reset();files=[...list].filter(f=>/^\d{13}_cover\.pdf$/i.test(f.name));
+  const skipped=list.length-files.length;
+  $('nameC').textContent=files.length+' cover file(s) selected';
+  renderManual();
+  if(skipped) say(skipped+' file(s) skipped: the name must be ISBN_cover.pdf.','warn');
+  ready();
+}
+async function setExcel(f){
+  if(!f||busy)return;reset();sheet=null;
+  try{sheet=readSheet(await f.arrayBuffer());$('nameX').textContent=f.name+': '+sheet.size+' ISBN(s)'}
+  catch(e){say(e.message,'bad')}
+  ready();
+}
+const lock=v=>{busy=v;for(const k of ['pb','hb','clear','covers','excel','man']) $(k).disabled=v;ready()};
+
+$('pb').onclick=()=>setMode('pb');
+$('hb').onclick=()=>setMode('hb');
+$('covers').onchange=e=>setCovers(e.target.files);
+$('excel').onchange=e=>setExcel(e.target.files[0]);
+for(const [id,fn] of [['dropC',l=>setCovers(l)],['dropX',l=>setExcel(l[0])]]){
+  const el=$(id);
+  el.ondragover=e=>{e.preventDefault();el.classList.add('over')};
+  el.ondragleave=()=>el.classList.remove('over');
+  el.ondrop=e=>{e.preventDefault();el.classList.remove('over');fn(e.dataTransfer.files)};
+}
+$('make').onclick=async()=>{
+  reset();lock(true);$('wrap').hidden=false;
+  let fail=0, success=0;
+  let errorCount=0;
+  for(const [i,f] of files.entries()){
+    say('Working on '+(i+1)+' of '+files.length);
+    const isbn=f.name.slice(0,13), typed=manual.get(isbn), row=typed?{pages:typed,spine:0}:sheet&&sheet.get(isbn);
+    try{
+      if(!row) throw new Error('Enter pages, or add this ISBN to the Excel file');
+      let spine=row.spine||(mode==='pb'?row.pages*0.058:hbSpine(row.pages)), raised=false;
+      if(!(spine>0)) throw new Error('No spine or pages in the Excel row');
+      if(mode==='hb'&&(spine<10||(row.pages>0&&row.pages<150))){spine=10;raised=true}
+      const r=await buildCover(await f.arrayBuffer(),spine,row.pages||spine/0.058);
+      const file={name:f.name,blob:new Blob([r.data],{type:'application/pdf'})};
+      results.push(file);success++;
+      let note='Ready, '+r.shift+' mm panel shift';
+      if(raised) note+=', 10 mm minimum spine';
+      else if(!row.spine) note+=', spine calculated from pages';
+      if(r.narrow) note+='. Check the spine text, it may be cut off';
+      addRow([isbn,row.pages||'–',spine.toFixed(2)+' mm',note],r.narrow?'warn':'',file);
+    }catch(e){
+      fail++;
+      const message=e&&e.message?e.message:String(e);
+      errorCount++;
+      addRow([isbn,row&&row.pages||'–','–',message],'bad');
+    }
+  }
+  lock(false);
+  recordRun(mode,files.length,success,errorCount);
+  say(success+' cover(s) ready'+(fail?', '+fail+' failed.':''),fail?'warn':'');
+  $('zip').disabled=!results.length;
+};
+$('zip').onclick=async()=>{
+  const z=new JSZip();results.forEach(r=>z.file('output/'+r.name,r.blob));
+  save(mode+'_covers_output.zip',await z.generateAsync({type:'blob'}));
+};
+$('clear').onclick=()=>{files=[];sheet=null;manual.clear();$('calc').value='';renderManual();$('covers').value='';$('excel').value='';labels();reset();ready()};
+$('clearHistory').onclick=()=>{if(confirm('Clear all saved processing summary history?')){storeHistory([]);renderHistory()}};
+$('tpl').onclick=()=>{
+  const ex=mode==='pb'?[['9781390405996',391,22.7],['9781390335712',64,3.7]]:[['9780366193851',265,17.7],['9780332966847',64,10]];
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['ISBN','Pages','Spine (mm)'],...ex]),'Spine');
+  save(mode+'_spine_template.xlsx',new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})]));
+};
+labels();setMode('pb');renderHistory();
+</script>
+</body>
+</html>
